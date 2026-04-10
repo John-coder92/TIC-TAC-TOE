@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tic Tac Toe — SYED</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --card-bg: rgba(255,255,255,0.06);
+    --glass: rgba(255,255,255,0.06);
+    --accent: rgba(255,255,255,0.9);
+    --muted: rgba(255,255,255,0.75);
+  }
+
+  /* Animated gradient background */
+  html,body{
+    height:100%;
+    margin:0;
+    font-family: 'Montserrat', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    background: linear-gradient(120deg,#111827 0%, #0f172a 20%, #0b1220 40%, #081226 60%, #041225 100%);
+    overflow:hidden;
+    color:var(--accent);
+  }
+
+  .bg-anim {
+    position:fixed;
+    inset:0;
+    background: linear-gradient(60deg, #7F7FD5 0%, #86A8E7 25%, #91EAE4 50%, #D76EF5 75%, #FF8C9D 100%);
+    filter:blur(40px) saturate(120%);
+    opacity:0.32;
+    transform: scale(1.2);
+    animation: moveBG 16s linear infinite;
+    z-index:0;
+  }
+  @keyframes moveBG{
+    0%{ transform: scale(1.15) translateX(-10%); }
+    50%{ transform: scale(1.25) translateX(10%); }
+    100%{ transform: scale(1.15) translateX(-10%); }
+  }
+
+  .container{
+    position:relative;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1;
+    padding:30px;
+  }
+
+  .card{
+    width:100%;
+    max-width:980px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    border-radius:16px;
+    box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+    padding:24px;
+    backdrop-filter: blur(6px) saturate(120%);
+    border: 1px solid rgba(255,255,255,0.04);
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:20px;
+  }
+
+  /* Responsive */
+  @media (max-width:900px){
+    .card{ grid-template-columns: 1fr; max-width:760px; padding:18px; }
+  }
+
+  /* Title */
+  .title {
+    grid-column: 1 / -1;
+    text-align:center;
+    margin-bottom:6px;
+  }
+  .brand {
+    font-size:56px;
+    letter-spacing:6px;
+    font-weight:900;
+    margin:0;
+    color: white;
+    transform:translateY(-6px);
+    text-shadow: 0 6px 22px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.5);
+  }
+  .subtitle {
+    margin:6px 0 18px;
+    color: rgba(255,255,255,0.72);
+    font-weight:600;
+    font-size:13px;
+  }
+
+  /* Left column: board area */
+  .left {
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .board {
+    width:320px;
+    height:320px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+    padding:10px;
+    border-radius:12px;
+    box-shadow: inset 0 -4px 12px rgba(0,0,0,0.4), 0 10px 30px rgba(2,6,23,0.6);
+    border: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .cell {
+    background: rgba(255,255,255,0.02);
+    border-radius:10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:64px;
+    font-weight:900;
+    color:var(--accent);
+    cursor:pointer;
+    user-select:none;
+    transition: transform 140ms ease, background 160ms ease, box-shadow 200ms ease;
+    box-shadow: 0 4px 12px rgba(2,6,23,0.6);
+  }
+  .cell:hover{ transform: translateY(-6px) scale(1.02); }
+  .cell.disabled{ cursor:default; opacity:0.86; transform:none; }
+  .cell.x { color: #ffd166; }
+  .cell.o { color: #9ad0ff; }
+
+  /* small screens */
+  @media (max-width:420px){
+    .board{ width:88vw; height:88vw; gap:6px; padding:8px; }
+    .brand{ font-size:42px; letter-spacing:4px; }
+  }
+
+  /* Right column: controls */
+  .right{
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    align-items:stretch;
+    justify-content:flex-start;
+  }
+
+  .modes {
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  .btn {
+    padding:10px 14px;
+    border-radius:10px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+    border: 1px solid rgba(255,255,255,0.04);
+    color:var(--accent);
+    font-weight:700;
+    cursor:pointer;
+    letter-spacing:0.6px;
+    transition: transform 120ms ease, opacity 120ms;
+  }
+  .btn:hover{ transform:translateY(-4px); }
+  .btn.secondary{ background:transparent; border:1px solid rgba(255,255,255,0.06); opacity:0.92; }
+  .btn.active {
+    background: linear-gradient(90deg,#ffffff22,#ffffff11);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    transform:none;
+  }
+
+  .scoreboard{
+    display:flex;
+    gap:12px;
+    justify-content:space-around;
+    align-items:center;
+    padding:10px;
+    border-radius:10px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.03);
+    font-weight:800;
+    font-size:14px;
+  }
+  .score-item{text-align:center;}
+  .score-number{ font-size:20px; display:block; margin-top:6px; color:var(--accent); }
+
+  .controls{
+    display:flex;
+    gap:10px;
+    margin-top:6px;
+  }
+
+  .status{
+    padding:10px;
+    border-radius:10px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.03);
+    text-align:center;
+    font-weight:700;
+  }
+
+  .footer{
+    grid-column:1 / -1;
+    display:flex;
+    gap:12px;
+    align-items:center;
+    justify-content:center;
+    margin-top:6px;
+    color: rgba(255,255,255,0.6);
+    font-size:13px;
+  }
+
+  /* winning line animation overlay (subtle) */
+  .win-overlay{
+    position:absolute;
+    pointer-events:none;
+  }
+
+  /* small decorative */
+  .muted { color: rgba(255,255,255,0.6); font-weight:600; }
+
+  /* X/O draw animation */
+  .cell .symbol {
+    display:inline-block;
+    transform-origin:center;
+    animation: pop 220ms ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.2) rotate(-8deg); opacity:0; }
+    60% { transform: scale(1.05) rotate(4deg); opacity:1; }
+    100% { transform: scale(1) rotate(0); opacity:1; }
+  }
+
+  /* small result popup */
+  .result-popup{
+    position:fixed;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%) scale(0.98);
+    background: linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.4));
+    border-radius:14px;
+    padding:18px;
+    border:1px solid rgba(255,255,255,0.06);
+    box-shadow: 0 18px 60px rgba(0,0,0,0.6);
+    z-index:50;
+    text-align:center;
+    min-width:260px;
+    display:none;
+  }
+  .result-popup.show{ display:block; animation: popupIn 240ms ease; }
+  @keyframes popupIn {
+    0%{ transform:translate(-50%,-50%) scale(0.88); opacity:0; }
+    100%{ transform:translate(-50%,-50%) scale(1); opacity:1; }
+  }
+  .result-popup h3{ margin:0 0 8px 0; font-size:20px; }
+  .result-popup p{ margin:0 0 12px 0; color:rgba(255,255,255,0.78); }
+  .small { font-size:13px; color:rgba(255,255,255,0.7); }
+</style>
+</head>
+<body>
+  <div class="bg-anim" aria-hidden="true"></div>
+
+  <div class="container">
+    <div class="card" role="application" aria-label="Tic Tac Toe game">
+      <div class="title">
+        <h1 class="brand">SYED</h1>
+        <div class="subtitle">Pro Tic Tac Toe — Player vs Player & Player vs Computer</div>
+      </div>
+
+      <div class="left">
+        <div id="board" class="board" aria-label="tic tac toe board">
+          <!-- 9 cells -->
+          <div class="cell" data-index="0" role="button" aria-label="cell 1"></div>
+          <div class="cell" data-index="1" role="button" aria-label="cell 2"></div>
+          <div class="cell" data-index="2" role="button" aria-label="cell 3"></div>
+          <div class="cell" data-index="3" role="button" aria-label="cell 4"></div>
+          <div class="cell" data-index="4" role="button" aria-label="cell 5"></div>
+          <div class="cell" data-index="5" role="button" aria-label="cell 6"></div>
+          <div class="cell" data-index="6" role="button" aria-label="cell 7"></div>
+          <div class="cell" data-index="7" role="button" aria-label="cell 8"></div>
+          <div class="cell" data-index="8" role="button" aria-label="cell 9"></div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:10px;align-items:center;">
+          <button id="restartBtn" class="btn">Restart Round</button>
+          <button id="resetScoreBtn" class="btn secondary">Reset Scores</button>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="modes">
+          <button id="pvpBtn" class="btn active" title="Two local players">Player vs Player</button>
+          <button id="pvcBtn" class="btn" title="Play vs computer (AI)">Player vs Computer</button>
+        </div>
+
+        <div class="status" id="status">Turn: <span id="turnLabel">X</span></div>
+
+        <div class="scoreboard" aria-live="polite">
+          <div class="score-item">
+            <div class="muted">X Wins</div>
+            <div id="xWins" class="score-number">0</div>
+          </div>
+          <div class="score-item">
+            <div class="muted">Draws</div>
+            <div id="draws" class="score-number">0</div>
+          </div>
+          <div class="score-item">
+            <div class="muted">O Wins</div>
+            <div id="oWins" class="score-number">0</div>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;color:rgba(255,255,255,0.72);font-weight:700;">
+          Mode: <span id="modeLabel">Player vs Player</span>
+        </div>
+
+        <div style="margin-top:12px;font-size:13px;color:rgba(255,255,255,0.66);">
+          Tip: Click any empty square to play. In Player vs Computer mode, you play as <strong>X</strong> and go first.
+        </div>
+      </div>
+
+      <div class="footer">Built with ❤️ — Enjoy and customise as you like</div>
+    </div>
+  </div>
+
+  <!-- result popup -->
+  <div id="resultPopup" class="result-popup" role="dialog" aria-modal="true" aria-hidden="true">
+    <h3 id="resultTitle">Result</h3>
+    <p id="resultText" class="small"></p>
+    <div style="display:flex;gap:8px;justify-content:center;">
+      <button id="popupNext" class="btn">Next Round</button>
+      <button id="popupRestart" class="btn secondary">Restart Board</button>
+    </div>
+  </div>
+
+<script>
+/*
+  Pro Tic Tac Toe
+  - Two modes: PVP and PVC (player is X)
+  - Minimax AI for unbeatable computer
+  - Scoreboard updates
+  - Uses simple DOM manipulation; single file.
+*/
+
+const cells = Array.from(document.querySelectorAll('.cell'));
+const boardEl = document.getElementById('board');
+const statusLabel = document.getElementById('turnLabel');
+const xWinsEl = document.getElementById('xWins');
+const oWinsEl = document.getElementById('oWins');
+const drawsEl = document.getElementById('draws');
+const pvpBtn = document.getElementById('pvpBtn');
+const pvcBtn = document.getElementById('pvcBtn');
+const modeLabel = document.getElementById('modeLabel');
+const restartBtn = document.getElementById('restartBtn');
+const resetScoreBtn = document.getElementById('resetScoreBtn');
+const resultPopup = document.getElementById('resultPopup');
+const resultTitle = document.getElementById('resultTitle');
+const resultText = document.getElementById('resultText');
+const popupNext = document.getElementById('popupNext');
+const popupRestart = document.getElementById('popupRestart');
+
+let board = Array(9).fill(null); // null / 'X' / 'O'
+let currentTurn = 'X';
+let gameOver = false;
+let mode = 'PVP'; // or 'PVC'
+let scores = { X:0, O:0, D:0 };
+
+// winning combinations
+const wins = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+// initialize
+function init(){
+  cells.forEach(c=>{
+    c.innerHTML='';
+    c.classList.remove('x','o','disabled');
+  });
+  board.fill(null);
+  currentTurn = 'X';
+  gameOver = false;
+  updateStatus();
+  hidePopup();
+}
+
+function updateStatus(){
+  statusLabel.textContent = currentTurn;
+}
+
+function render(){
+  cells.forEach((cell, idx) => {
+    const val = board[idx];
+    cell.innerHTML = '';
+    cell.classList.remove('x','o','disabled');
+    if(val){
+      const el = document.createElement('span');
+      el.className = 'symbol';
+      el.textContent = val;
+      cell.appendChild(el);
+      cell.classList.add(val.toLowerCase());
+      cell.classList.add('disabled');
+    }
+  });
+}
+
+function checkWinner(bd){
+  for(const [a,b,c] of wins){
+    if(bd[a] && bd[a] === bd[b] && bd[a] === bd[c]){
+      return bd[a]; // 'X' or 'O'
+    }
+  }
+  if(bd.every(Boolean)) return 'D'; // Draw
+  return null;
+}
+
+function showResult(winner){
+  gameOver = true;
+  if(winner === 'D'){
+    scores.D++;
+    resultTitle.textContent = "It's a Draw!";
+    resultText.textContent = "No one wins this round.";
+  } else {
+    scores[winner]++;
+    resultTitle.textContent = `${winner} Wins!`;
+    resultText.textContent = `${winner} took this round.`;
+  }
+  updateScores();
+  showPopup();
+}
+
+// popup controls
+function showPopup(){
+  resultPopup.classList.add('show');
+  resultPopup.setAttribute('aria-hidden','false');
+}
+function hidePopup(){
+  resultPopup.classList.remove('show');
+  resultPopup.setAttribute('aria-hidden','true');
+}
+
+// handle click on cell
+function handleCellClick(e){
+  const idx = Number(e.currentTarget.dataset.index);
+  if(gameOver || board[idx]) return;
+  if(mode === 'PVC'){
+    // player (X) only
+    playerMove(idx);
+    return;
+  }
+  // PVP mode
+  makeMove(idx, currentTurn);
+  const winner = checkWinner(board);
+  if(winner){
+    render();
+    showResult(winner);
+    return;
+  }
+  currentTurn = currentTurn === 'X' ? 'O' : 'X';
+  render();
+  updateStatus();
+}
+
+// place a move
+function makeMove(idx, player){
+  if(board[idx]) return false;
+  board[idx] = player;
+  return true;
+}
+
+function playerMove(idx){
+  if(!makeMove(idx, 'X')) return;
+  render();
+  const winner = checkWinner(board);
+  if(winner){
+    showResult(winner);
+    return;
+  }
+  // AI turn
+  updateStatus();
+  setTimeout(()=> {
+    const aiMoveIdx = bestMove(board);
+    makeMove(aiMoveIdx,'O');
+    render();
+    const w2 = checkWinner(board);
+    if(w2){
+      showResult(w2);
+      return;
+    }
+    currentTurn = 'X';
+    updateStatus();
+  }, 220);
+}
+
+// minimax for optimal play
+function bestMove(bd){
+  // if first move for AI and center free, take center
+  if(bd.every(v => v===null)) return 4;
+
+  const avail = bd.map((v,i)=> v===null ? i : null).filter(v=>v!==null);
+  let bestScore = -Infinity;
+  let move = avail[0];
+
+  for(const idx of avail){
+    const copy = bd.slice();
+    copy[idx] = 'O';
+    const score = minimax(copy, false);
+    if(score > bestScore){
+      bestScore = score;
+      move = idx;
+    }
+  }
+  return move;
+}
+
+function minimax(bd, isMax){
+  const winner = checkWinner(bd);
+  if(winner === 'O') return 10;
+  if(winner === 'X') return -10;
+  if(winner === 'D') return 0;
+
+  const avail = bd.map((v,i)=> v===null ? i : null).filter(v=>v!==null);
+  if(isMax){
+    let best = -Infinity;
+    for(const idx of avail){
+      const copy = bd.slice();
+      copy[idx] = 'O';
+      const score = minimax(copy, false);
+      best = Math.max(best, score);
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for(const idx of avail){
+      const copy = bd.slice();
+      copy[idx] = 'X';
+      const score = minimax(copy, true);
+      best = Math.min(best, score);
+    }
+    return best;
+  }
+}
+
+// scoreboard & UI
+function updateScores(){
+  xWinsEl.textContent = scores.X;
+  oWinsEl.textContent = scores.O;
+  drawsEl.textContent = scores.D;
+}
+
+function setMode(newMode){
+  mode = newMode;
+  if(mode === 'PVP'){
+    pvpBtn.classList.add('active');
+    pvcBtn.classList.remove('active');
+    modeLabel.textContent = 'Player vs Player';
+  } else {
+    pvcBtn.classList.add('active');
+    pvpBtn.classList.remove('active');
+    modeLabel.textContent = 'Player vs Computer';
+  }
+  // restart board when switching
+  init();
+  render();
+}
+
+// add event listeners
+cells.forEach(c => c.addEventListener('click', handleCellClick));
+pvpBtn.addEventListener('click', ()=> setMode('PVP'));
+pvcBtn.addEventListener('click', ()=> setMode('PVC'));
+restartBtn.addEventListener('click', ()=>{ init(); render(); });
+resetScoreBtn.addEventListener('click', ()=>{ scores = {X:0,O:0,D:0}; updateScores(); init(); render(); });
+popupNext.addEventListener('click', ()=>{ hidePopup(); init(); render(); });
+popupRestart.addEventListener('click', ()=>{ hidePopup(); init(); render(); });
+
+// keyboard accessibility: number keys 1-9 map to cells
+document.addEventListener('keydown', (e)=>{
+  if(e.key >= '1' && e.key <= '9'){
+    const idx = Number(e.key) - 1;
+    const cell = cells[idx];
+    if(cell) cell.click();
+  }
+  if(e.key === 'r' || e.key === 'R') { init(); render(); }
+  if(e.key === 'm' || e.key === 'M') { setMode(mode === 'PVP' ? 'PVC' : 'PVP'); }
+});
+
+// initialize and render
+init();
+updateScores();
+render();
+
+</script>
+</body>
+</html>
+
+
